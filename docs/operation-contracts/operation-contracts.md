@@ -1,16 +1,15 @@
 # System Operations and Operation Contracts
 
-Iteration 2 — Appointment Tracking System
+Iteration 3 — Appointment Tracking System
 
-The system operations below are taken from the system sequence diagrams (SSD1–SSD9). Each one is an event that crosses the system boundary from an actor to the System, treated as a black box. Together they form the public interface of the System.
+The system operations below are taken from the system sequence diagrams (SSD1–SSD11). Each one is an event that crosses the system boundary from an actor to the System, treated as a black box. Together they form the public interface of the System.
 
-All class, attribute and association names in the contracts are taken from the Iteration 2 UML domain model (`domain-model-iter2.puml`).
+All class, attribute and association names in the contracts are taken from the Iteration 3 UML domain model.
 
-**Changes since Iteration 1:**
-- SSD1 Book Appointment now includes Search Availability and books a dated AvailabilitySlot. `requestAvailableSlots` is replaced by `selectMedicalService` (CO2) and `searchAvailability` (CO13), and CO3 `bookAppointment` now takes a slot.
-- CO4 now reads the appointment's date from its slot, since Appointment no longer has a date.
-- New SSDs and contracts: Search Availability, Make Availability, Import Availability from CSV, Export Availability to CSV, and Join Waitlist (an extension of Book Appointment).
-- New SSDs and contracts for the waitlist: Cancel Appointment with Offer Appointment to a Waitlisted Patient (SSD8, CO18–CO20), and Manage Waitlist (SSD9, CO21–CO22).
+**Changes since Iteration 2:**
+- Board decision: payments, invoices, prescriptions and the RAMQ transfer are removed. CO7 `startPrescription` and CO8 `addMedication` are removed, and the Issue Prescription fragment is removed from SSD2. The other contracts keep their numbers so that existing references stay valid.
+- CO10 `endConsultation` now records free-text additional notes when the appointment is closed.
+- New SSDs and contracts: Export Appointments to Calendar (SSD10, CO23) and Register Patient Arrival (SSD11, CO24).
 
 ## 1. System Operations
 
@@ -23,10 +22,8 @@ bookAppointment(slotId, referralId)
 startConsultation(appointmentId)
 recordObservations(observations)
 recordDiagnosis(diagnoses, treatmentRecommendations)
-startPrescription()
-addMedication(medicationId, dosage, frequency)
 recordFollowUp(followUpRequirements)
-endConsultation()
+endConsultation(additionalNotes)
 selectReferralTarget(patientId, specialtyName, professionalId)
 submitReferral(clinicalReason, priority)
 searchAvailability(professionalId, specialtyName, locationId, fromDate, toDate)
@@ -39,6 +36,8 @@ offerAppointment(entryId)
 acceptOffer(entryId)
 changePriority(entryId, priority)
 removeFromWaitlist(entryId)
+exportAppointments(professionalId, patientId, referralType, fromDate, filePath)
+registerArrival(appointmentId)
 ```
 
 | Contract | Operation | Use case(s) | SSD | Type |
@@ -49,8 +48,6 @@ removeFromWaitlist(entryId)
 | CO4 | startConsultation | Conduct Consultation | SSD2 | State change |
 | CO5 | recordObservations | Conduct Consultation | SSD2 | State change |
 | CO6 | recordDiagnosis | Conduct Consultation | SSD2 | State change |
-| CO7 | startPrescription | Issue Prescription (extends Conduct Consultation) | SSD2 | State change |
-| CO8 | addMedication | Issue Prescription (extends Conduct Consultation) | SSD2 | State change |
 | CO9 | recordFollowUp | Conduct Consultation | SSD2 | State change |
 | CO10 | endConsultation | Conduct Consultation | SSD2 | State change |
 | CO11 | selectReferralTarget | Issue Referral | SSD3 | Query |
@@ -65,6 +62,8 @@ removeFromWaitlist(entryId)
 | CO20 | acceptOffer | Offer Appointment to a Waitlisted Patient (extends Cancel Appointment) | SSD8 | State change |
 | CO21 | changePriority | Manage Waitlist | SSD9 | State change |
 | CO22 | removeFromWaitlist | Manage Waitlist | SSD9 | State change |
+| CO23 | exportAppointments | Export Appointments to Calendar | SSD10 | Query |
+| CO24 | registerArrival | Register Patient Arrival | SSD11 | State change |
 
 `findPatient` and `searchAvailability` each appear in two SSDs, so each is listed and contracted once.
 
@@ -186,40 +185,6 @@ Preconditions are the obligations of the client (the caller). Postconditions are
 
 ---
 
-### Contract CO7: startPrescription
-
-**Operation:** startPrescription()
-
-**Cross References:** Use Case: Issue Prescription (extends UC2 Conduct Consultation at extension point "Prescription", extension 4a)
-
-**Preconditions:**
-- A Consultation `c` is underway.
-
-**Postconditions:**
-- A Prescription instance `p` was created. *(instance creation)*
-- `p.dateIssued` was set to today's date. *(attribute modification)*
-- `p` was associated with `c`. *(association formed — Issues)*
-
----
-
-### Contract CO8: addMedication
-
-**Operation:** addMedication(medicationId: String, dosage: String, frequency: String)
-
-**Cross References:** Use Case: Issue Prescription (extends UC2 Conduct Consultation, extension 4a)
-
-**Preconditions:**
-- A Prescription `p` is underway (startPrescription succeeded).
-- A Medication with `medicationId` exists.
-
-**Postconditions:**
-- A PrescriptionLineItem instance `pli` was created. *(instance creation)*
-- `pli.dosage` was set to `dosage`, and `pli.frequency` was set to `frequency`. *(attribute modification)*
-- `pli` was associated with `p`. *(association formed — Contains)*
-- `pli` was associated with a Medication, based on `medicationId` match. *(association formed — Prescribes)*
-
----
-
 ### Contract CO9: recordFollowUp
 
 **Operation:** recordFollowUp(followUpRequirements: String)
@@ -236,7 +201,7 @@ Preconditions are the obligations of the client (the caller). Postconditions are
 
 ### Contract CO10: endConsultation
 
-**Operation:** endConsultation()
+**Operation:** endConsultation(additionalNotes: String [0..1])
 
 **Cross References:** Use Case: UC2 Conduct Consultation (steps 6–7, extensions 6a, *a)
 
@@ -247,11 +212,10 @@ Preconditions are the obligations of the client (the caller). Postconditions are
 **Postconditions:**
 - `c` was associated with the ClinicalRecord of the Patient who attends `a`. *(association formed — Contains)*
 - `a.status` was set to COMPLETED. *(attribute modification)*
+- If `additionalNotes` was given, `a.additionalNotes` was set to `additionalNotes`. *(attribute modification)*
 - An ActivityLogEntry instance `e` was created. *(instance creation)*
 - `e.timestamp` was set to the current date and time, and `e.action` was set to "record consultation". *(attribute modification)*
 - `e` was associated with the HealthcareProfessional *(association formed — Performs)* and with the Patient *(association formed — Concerns)*.
-
-**Failure note (*a):** If the session ends before endConsultation, `c` is never associated with the ClinicalRecord and is discarded (instance deletion), and `a.status` remains ARRIVED.
 
 ---
 
@@ -505,6 +469,48 @@ Then, once for the whole operation:
 - `e.timestamp` was set to the current date and time, and `e.action` was set to "remove from waitlist". *(attribute modification)*
 - `e` was associated with the AdministrativeStaff member *(association formed — Performs)* and with the Patient who waits in `w` *(association formed — Concerns)*.
 
+---
+
+### Contract CO23: exportAppointments
+
+**Operation:** exportAppointments(professionalId: String [0..1], patientId: String [0..1], referralType: String [0..1], fromDate: Date [0..1], filePath: String)
+
+**Cross References:** Use Case: Export Appointments to Calendar (SSD10)
+
+**Preconditions:**
+- The AdministrativeStaff member is identified and authenticated.
+- Exactly one of `professionalId`, `patientId` or `referralType` is given, and the HealthcareProfessional or Patient given exists.
+- The file at `filePath` can be written.
+
+**Postconditions:**
+- None on the domain model. This operation creates, modifies and associates no domain objects.
+- The file at `filePath` was written in iCalendar (.ics) format, replacing any existing file. It contains one event for every Appointment `a` such that:
+  - the date of the AvailabilitySlot that `a` occupies is on or after `fromDate`, or today if `fromDate` is not given (Occupies);
+  - `a.status` is not CANCELLED;
+  - `a` is conducted by the HealthcareProfessional with `professionalId` (Conducts), or attended by the Patient with `patientId` (Attends), or results from a Referral whose `type` is `referralType` (Results-in).
+- Each event's start and end come from the slot, its location from the ClinicLocation (Held-at), and its title from the MedicalService (Is-for).
+
+---
+
+### Contract CO24: registerArrival
+
+**Operation:** registerArrival(appointmentId: String)
+
+**Cross References:** Use Case: Register Patient Arrival (SSD11)
+
+**Preconditions:**
+- The AdministrativeStaff member is identified and authenticated.
+- An Appointment `a` with `appointmentId` exists, and the AvailabilitySlot that `a` occupies has today's date (Occupies).
+- `a.status` is BOOKED or CONFIRMED.
+
+**Postconditions:**
+- `a.status` was set to ARRIVED. *(attribute modification)*
+- `a.arrivalTime` was set to the current time. *(attribute modification)*
+- `a` was associated with the AdministrativeStaff member. *(association formed — Registers-arrival-for)*
+- An ActivityLogEntry instance `e` was created. *(instance creation)*
+- `e.timestamp` was set to the current date and time, and `e.action` was set to "register arrival". *(attribute modification)*
+- `e` was associated with the AdministrativeStaff member *(association formed — Performs)* and with the Patient who attends `a` *(association formed — Concerns)*.
+
 ## 3. Notes on the Contracts
 
 These notes explain details of some contracts. They are kept outside the contracts so each contract follows the course template: Operation, Cross References, Preconditions, Postconditions.
@@ -512,6 +518,8 @@ These notes explain details of some contracts. They are kept outside the contrac
 **CO3 bookAppointment:** The appointment's date, time and clinic location are those of `s` (Occupies, Held-at), so they are not set on the Appointment itself.
 
 **CO4 startConsultation (failure scenario 1b):** If `a` is conducted by another professional, no Consultation is created. Only the ActivityLogEntry is created, with `e.action` set to "denied access attempt".
+
+**CO10 endConsultation (failure scenario *a):** If the session ends before endConsultation, `c` is never associated with the ClinicalRecord and is discarded (instance deletion), and `a.status` remains ARRIVED. `additionalNotes` is free text written when the appointment is closed; it replaces the fees, invoices and prescriptions removed by the Board.
 
 **CO14 makeAvailability:**
 
@@ -530,6 +538,13 @@ These notes explain details of some contracts. They are kept outside the contrac
 **CO20 acceptOffer:** The booking itself is done with Book Appointment (CO1–CO3), as SSD8 shows. acceptOffer only records that the patient has left the waitlist.
 
 **CO21, CO22 (declined offer):** Declining is a phone conversation, not a system operation. A declined entry stays OFFERED until staff change its priority (CO21) or remove it (CO22). Removing an entry sets its status to REMOVED instead of deleting it, so the waitlist history is kept (domain model assumption 4).
+**CO23 exportAppointments:**
+
+- The file is written through the CalendarGateway, so the domain never depends on the iCalendar library.
+- Confidentiality: events contain no RAMQ or insurance number, diagnoses, observations or other clinical data. A professional's calendar contains no patient names.
+- If no appointment matches, no file is written and "nothing to export" is reported (SSD10).
+
+**CO24 registerArrival:** It makes the precondition of CO4 (`a.status` is ARRIVED) reachable. An appointment that is cancelled, already arrived or on another date cannot be registered (SSD11).
 
 ## 4. Assumptions
 
@@ -539,3 +554,4 @@ These notes explain details of some contracts. They are kept outside the contrac
 4. **Resource conflicts (CO3).** Only rooms and equipment are checked for conflicts with overlapping appointments. Human resources are roles, not specific people, so the system does not check who fills them (domain model assumption 5).
 5. **Matching imported professionals (CO15).** A row's professional is matched to an existing HealthcareProfessional by first and last name.
 6. **Booked appointments CSV.** The PoC imports and exports availability only. The sample booked-appointments and waiting-list CSV files are not imported in this iteration.
+7. **Iteration 3 domain model.** Following the Board decision, Prescription, PrescriptionLineItem, Medication, Invoice, Payment and the RAMQ transfer are no longer part of the system. The Iteration 3 domain model adds Appointment.additionalNotes (CO10) and Referral.type (CO23).

@@ -1,4 +1,4 @@
-@startuml SSD2_ConductConsultation
+@startuml ssd2-conduct-consultation
 title SSD - UC2: Conduct Consultation (success and failure scenarios)
 hide footbox
 skinparam sequenceMessageAlign center
@@ -23,28 +23,21 @@ sys --> hcp : patient information,\nclinical record history
 hcp -> sys : recordObservations(observations)
 hcp -> sys : recordDiagnosis(diagnoses, treatmentRecommendations)
 
-opt prescription needed (4a - extension point "Prescription")
-    note over hcp, sys : <<extend>> Issue Prescription
-    hcp -> sys : startPrescription()
-    loop more medications
-        hcp -> sys : addMedication(medicationId, dosage, frequency)
-        sys --> hcp : medication added
-    end
-end
-
 opt follow-up needed (step 5; skipped in 5a)
     hcp -> sys : recordFollowUp(followUpRequirements)
 end
 
 loop required clinical information missing (6a)
-    hcp -> sys : endConsultation()
+    hcp -> sys : endConsultation(additionalNotes)
     alt all required information recorded (main)
-        sys --> hcp : confirmation
+        sys --> hcp : confirmation, appointment completed
     else observations or diagnosis missing (6a)
         sys --> hcp : missing information
         hcp -> sys : recordObservations(observations) /\nrecordDiagnosis(diagnoses, treatmentRecommendations)
     end
 end
+
+note over hcp, sys : additionalNotes: free text recorded when the appointment is closed\n(replaces fees, invoices and prescriptions, removed by the Board in Iteration 3)
 
 note over hcp, sys : Extension (*a) FAILURE: if the session is interrupted before endConsultation(),\nthe consultation is not recorded and the appointment stays "arrived"
 

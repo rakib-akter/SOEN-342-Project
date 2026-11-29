@@ -82,7 +82,7 @@
 **Stakeholders and Interests:**
 - Patient: Wants an accurate clinical record, appropriate treatment, and confidentiality.
 - Healthcare Professional: Wants fast, complete recording and access to the patient's clinical history.
-- Administrative Staff: Wants the appointment marked completed so billing and follow ups can proceed. Staff must not see clinical details.
+- Administrative Staff: Wants the appointment marked completed so follow ups can proceed. Staff must not see clinical details.
 - Clinic: Wants a complete clinical record, with every access logged.
 
 **Preconditions:**
@@ -93,6 +93,7 @@
 **Success Guarantee (Postconditions):**
 - A consultation is recorded, linked to the appointment, and added to the patient's clinical record.
 - Observations, diagnoses, treatment recommendations, and follow up requirements are recorded.
+- Any additional notes are saved with the appointment.
 - The appointment status is set to "completed".
 - Access to the clinical record and the recording activity are logged.
 
@@ -102,10 +103,8 @@
 3. The professional records observations.
 4. The professional records diagnoses and treatment recommendations.
 5. The professional records any follow up requirements.
-6. The professional indicates that the consultation is complete.
-7. The system saves the consultation to the patient's clinical record, marks the appointment "completed", logs the activity, and confirms.
-
-**Extension Points:** Prescription, at step 4 (Issue Prescription, extend).
+6. The professional indicates that the consultation is complete and enters any additional notes (free text).
+7. The system saves the consultation to the patient's clinical record, saves the additional notes with the appointment, marks the appointment "completed", logs the activity, and confirms.
 
 **Extensions:**
 - 1a. Failure: patient has not arrived. The patient's arrival has not been registered.
@@ -117,14 +116,13 @@
 - 1c. The appointment has been cancelled.
   1. The system indicates that the appointment is no longer valid.
   2. The use case ends.
-- 4a. The professional decides a prescription is needed.
-  1. Issue Prescription is performed. The professional specifies one or more medications with dosage and frequency. The system records the prescription linked to the consultation.
-  2. The flow resumes at step 5.
 - 5a. No follow up is needed.
   1. The professional skips this step and the flow resumes at step 6.
 - 6a. Required clinical information is missing, such as observations or a diagnosis.
   1. The system indicates the missing information.
   2. The professional completes it and the flow resumes at step 6.
+- 6b. No additional notes are needed.
+  1. The professional leaves the notes empty and the flow continues at step 7.
 - \*a. Failure: session interrupted. The session ends before the consultation is completed.
   1. The consultation is not recorded.
   2. The appointment keeps its "arrived" status.
@@ -136,6 +134,7 @@
 
 **Technology and Data Variations List:**
 - Diagnoses may be recorded as free text.
+- Additional notes are free text. Fees, prescriptions and other details for outside systems (RAMQ, pharmacies) are not tracked by the system; they can be written in the additional notes instead.
 
 **Frequency of Occurrence:** Once per completed appointment.
 

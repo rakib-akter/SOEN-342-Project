@@ -1,3 +1,7 @@
 *.pdf
 .vscode/
 l.md
+ll.md
+target/
+out/
+clinic.db

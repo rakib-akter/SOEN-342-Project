@@ -30,7 +30,7 @@ An availability slot (and so every appointment, which takes its time from its sl
 
 ```ocl
 context AvailabilitySlot
-inv StartBeforeEnd:
+inv:
     self.startTime < self.endTime
 ```
 
@@ -40,7 +40,7 @@ Every referral is issued by exactly one referring professional: either a Healthc
 
 ```ocl
 context Referral
-inv HasReferringProfessional:
+inv:
     self.referringProfessional->notEmpty() xor self.externalPhysician->notEmpty()
 ```
 
@@ -50,7 +50,7 @@ A referral targets either a specialty or a specific professional — one of the 
 
 ```ocl
 context Referral
-inv RequestsSpecialtyOrProfessional:
+inv:
     self.requestedSpecialty->notEmpty() xor self.requestedProfessional->notEmpty()
 ```
 
@@ -60,7 +60,7 @@ An appointment that is not cancelled occupies one of the availability slots offe
 
 ```ocl
 context Appointment
-inv WithinAvailability:
+inv:
     self.status <> AppointmentStatus::CANCELLED
         implies self.professional.slots->includes(self.slot)
 ```
@@ -71,7 +71,7 @@ Two different non-cancelled appointments of the same professional never overlap.
 
 ```ocl
 context HealthcareProfessional
-inv NoDoubleBooking:
+inv:
     self.appointments->select(a | a.status <> AppointmentStatus::CANCELLED)
         ->forAll(a1, a2 : Appointment |
             a1 <> a2 implies
@@ -86,7 +86,7 @@ A room or a piece of equipment is never allocated to two overlapping non-cancell
 
 ```ocl
 context Resource
-inv NoResourceDoubleBooking:
+inv:
     self.type <> ResourceType::ROLE implies
         self.appointments->select(a | a.status <> AppointmentStatus::CANCELLED)
             ->forAll(a1, a2 : Appointment |

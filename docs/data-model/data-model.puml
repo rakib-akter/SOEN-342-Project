@@ -1,0 +1,181 @@
+@startuml data-model
+title System Data Model (Iteration 3)
+skinparam linetype polyline
+hide circle
+hide empty members
+hide methods
+
+' Patients
+class Patient <<table>> {
+  patientId <<PK>>
+  firstName
+  lastName
+  dateOfBirth
+  phoneNumber
+}
+class Insurance <<table>> {
+  insuranceId <<PK>>
+  patientId <<FK>>
+  insuranceNumber
+  type
+  insurerName
+}
+class ClinicalRecord <<table>> {
+  recordId <<PK>>
+  patientId <<FK>>
+}
+
+' Staff and availability
+class ClinicStaff <<table>> {
+  employeeId <<PK>>
+  staffType
+  firstName
+  lastName
+  licenseNumber
+  title
+  profession
+}
+class Specialty <<table>> {
+  name <<PK>>
+}
+class ClinicLocation <<table>> {
+  locationId <<PK>>
+  name
+  address
+}
+class PracticesIn <<table>> {
+  professionalId <<PK>> <<FK>>
+  specialtyName <<PK>> <<FK>>
+}
+class PracticesAt <<table>> {
+  professionalId <<PK>> <<FK>>
+  locationId <<PK>> <<FK>>
+}
+class AvailabilitySlot <<table>> {
+  slotId <<PK>>
+  professionalId <<FK>>
+  locationId <<FK>>
+  date
+  startTime
+  endTime
+  status
+}
+class ActivityLogEntry <<table>> {
+  entryId <<PK>>
+  employeeId <<FK>>
+  patientId <<FK>>
+  timestamp
+  action
+}
+
+' Scheduling
+class MedicalService <<table>> {
+  serviceId <<PK>>
+  name
+  requiresReferral
+  isInsured
+  fee
+}
+class Appointment <<table>> {
+  appointmentId <<PK>>
+  slotId <<FK>>
+  patientId <<FK>>
+  professionalId <<FK>>
+  serviceId <<FK>>
+  referralId <<FK>>
+  requestedById <<FK>>
+  arrivalRegisteredById <<FK>>
+  followUpOfConsultationId <<FK>>
+  status
+  arrivalTime
+  additionalNotes
+}
+
+' Resources
+class Resource <<table>> {
+  name <<PK>>
+  type
+}
+class Requires <<table>> {
+  serviceId <<PK>> <<FK>>
+  resourceName <<PK>> <<FK>>
+}
+class Allocates <<table>> {
+  appointmentId <<PK>> <<FK>>
+  resourceName <<PK>> <<FK>>
+}
+
+' Waitlist
+class WaitlistEntry <<table>> {
+  entryId <<PK>>
+  patientId <<FK>>
+  professionalId <<FK>>
+  specialtyName <<FK>>
+  priority
+  dateRangeStart
+  dateRangeEnd
+  status
+}
+
+' Referrals
+class ExternalPhysician <<table>> {
+  physicianId <<PK>>
+  firstName
+  lastName
+  licenseNumber
+}
+class Referral <<table>> {
+  referralId <<PK>>
+  patientId <<FK>>
+  issuedByProfessionalId <<FK>>
+  issuedByPhysicianId <<FK>>
+  requestedSpecialtyName <<FK>>
+  requestedProfessionalId <<FK>>
+  type
+  clinicalReason
+  priority
+  status
+}
+
+' Clinical
+class Consultation <<table>> {
+  consultationId <<PK>>
+  appointmentId <<FK>>
+  recordId <<FK>>
+  observations
+  diagnoses
+  treatmentRecommendations
+  followUpRequirements
+}
+
+' Foreign keys: arrow from the table holding the FK to the table it references
+Insurance --> Patient
+ClinicalRecord --> Patient
+PracticesIn --> ClinicStaff
+PracticesIn --> Specialty
+PracticesAt --> ClinicStaff
+PracticesAt --> ClinicLocation
+AvailabilitySlot --> ClinicStaff
+AvailabilitySlot --> ClinicLocation
+ActivityLogEntry --> ClinicStaff
+ActivityLogEntry --> Patient
+Appointment --> AvailabilitySlot
+Appointment --> Patient
+Appointment --> ClinicStaff
+Appointment --> MedicalService
+Appointment --> Referral
+Appointment --> Consultation
+Requires --> MedicalService
+Requires --> Resource
+Allocates --> Appointment
+Allocates --> Resource
+WaitlistEntry --> Patient
+WaitlistEntry --> ClinicStaff
+WaitlistEntry --> Specialty
+Referral --> Patient
+Referral --> ClinicStaff
+Referral --> ExternalPhysician
+Referral --> Specialty
+Consultation --> Appointment
+Consultation --> ClinicalRecord
+@enduml

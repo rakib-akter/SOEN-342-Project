@@ -25,10 +25,10 @@ rectangle "Appointment Tracking System" {
     usecase "Make Availability" as MakeAvailability <<critical>>
     usecase "Import Availability from CSV" as ImportCSV <<non-critical>>
     usecase "Export Availability to CSV" as ExportCSV <<non-critical>>
+    usecase "Export Appointments\nto Calendar" as ExportCalendar <<non-critical>>
     usecase "Manage Waitlist" as ManageWaitlist <<non-critical>>
     usecase "Register Patient Arrival" as RegisterPatientArrival <<critical>>
     usecase "Manage Patient Information" as ManagePatient <<non-critical>>
-    usecase "Process Billing" as ProcessBilling <<non-critical>>
     usecase "Record External Referral" as RecordReferral <<non-critical>>
 
     usecase "Conduct Consultation" as ConductConsultation <<critical>>
@@ -36,7 +36,6 @@ rectangle "Appointment Tracking System" {
     usecase "Manage Professional Information" as ManageProfessionalInformation <<non-critical>>
 
     usecase "Allocate Resources" as AllocateResources <<non-critical>>
-    usecase "Issue Prescription" as IssuePrescription <<non-critical>>
 }
 
 patient -- BookAppointment
@@ -47,7 +46,6 @@ patient -- CancelAppointment
 staff -- MakeAvailability
 staff -- RegisterPatientArrival
 staff -- ImportCSV
-staff -- ProcessBilling
 staff -- ManageWaitlist
 staff -- BookAppointment
 staff -- SearchAvailability
@@ -55,6 +53,7 @@ staff -- RescheduleAppointment
 staff -- ManagePatient
 staff -- RecordReferral
 staff -- ExportCSV
+staff -- ExportCalendar
 staff -- CancelAppointment
 
 hcp -- ConductConsultation
@@ -66,6 +65,5 @@ BookAppointment .> SearchAvailability : <<include>>
 BookAppointment <.. JoinWaitlist : <<extend>>
 BookAppointment <.. AllocateResources : <<extend>>
 CancelAppointment <.. OfferWaitlistAppointment : <<extend>>
-ConductConsultation <.. IssuePrescription : <<extend>>
 
 @enduml

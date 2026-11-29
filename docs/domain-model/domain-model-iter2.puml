@@ -60,13 +60,12 @@ skinparam class {
 
   class Appointment {
     status : AppointmentStatus
-    arrivalTime : Time
+    arrivalTime : Time [0..1]
+    additionalNotes : String [0..1]
   }
   class MedicalService {
     name : String
     requiresReferral : Boolean
-    isInsured : Boolean
-    fee : Money
   }
   class Resource {
     name : String
@@ -79,6 +78,7 @@ skinparam class {
     status : WaitlistStatus
   }
   class Referral {
+    type : String
     clinicalReason : String
     priority : Priority
     status : ReferralStatus
@@ -94,27 +94,6 @@ skinparam class {
     diagnoses : String
     treatmentRecommendations : String
     followUpRequirements : String
-  }
-  class Prescription {
-    dateIssued : Date
-  }
-  class PrescriptionLineItem {
-    dosage : String
-    frequency : String
-  }
-  class Medication {
-    name : String
-  }
-
-  class Invoice {
-    invoiceNumber : String
-    amount : Money
-    status : InvoiceStatus
-  }
-  class Payment {
-    date : Date
-    amount : Money
-    method : PaymentMethod
   }
 
 ' Patients
@@ -159,13 +138,6 @@ ExternalPhysician "0..1" -- "*" Referral : Issues >
 ' Clinical
 Appointment "1" -- "0..1" Consultation : Produces >
 ClinicalRecord "1" *-- "*" Consultation : Contains >
-Consultation "1" -- "*" Prescription : Issues >
-Prescription "1" *-- "1..*" PrescriptionLineItem : Contains >
-PrescriptionLineItem "*" -- "1" Medication : Prescribes >
-
-' Billing
-Appointment "1" -- "0..1" Invoice : Billed-by >
-Invoice "1" -- "*" Payment : Settled-by >
 
 ' Arrival, requester, follow-up
 AdministrativeStaff "0..1" -[norank]- "*" Appointment : Registers-arrival-for >

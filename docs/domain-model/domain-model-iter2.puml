@@ -66,6 +66,8 @@ skinparam class {
   class MedicalService {
     name : String
     requiresReferral : Boolean
+    isInsured : Boolean
+    fee : Money
   }
   class Resource {
     name : String

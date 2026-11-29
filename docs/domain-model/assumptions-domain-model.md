@@ -12,7 +12,7 @@ These complement the use-case assumptions (numbers like "UC 15" refer to that fi
 
 ### Added in Iteration 3
 
-8. The Board of Directors took billing and prescriptions out of the project. So Invoice, Payment, Prescription, PrescriptionLineItem and Medication are gone, and so are MedicalService.isInsured and fee, since they were only there to bill uninsured services. Nothing goes to RAMQ, pharmacies or other outside systems.
+8. The Board of Directors took billing and prescriptions out of the project. So Invoice, Payment, Prescription, PrescriptionLineItem and Medication are gone. MedicalService still keeps isInsured and fee as plain information about the service (and to match the data model), but the system doesn't bill, invoice or record payments. Nothing goes to RAMQ, pharmacies or other outside systems.
 9. Instead, users can write additionalNotes (free text) on the appointment when they close and finalize it. It's optional, so an appointment without notes is fine. arrivalTime is also optional since it's only filled when the patient's arrival is registered.
 10. Referral.type is free text describing the kind of referral (like "Cardiology" or "Physiotherapy"). Staff use it to pick which appointments to export to a calendar, so the appointments exported are the ones resulting from referrals of that type.
 11. The calendar export (iCal) isn't in the domain model. It only reads existing appointments and writes a file, so it adds no new concepts. The gateway and calendar event classes belong to the class diagram (design).

@@ -12,10 +12,12 @@ public class AppointmentSystem {
     private List<Patient> patients;
     private List<MedicalService> services;
     private List<AvailabilitySlot> slots = new ArrayList<>();
+    private List<Appointment> appointments = new ArrayList<>();
     private List<HealthcareProfessional> professionals = new ArrayList<>();
     private List<Specialty> specialties = new ArrayList<>();
     private List<ClinicLocation> locations;
     private AdministrativeStaff staff;
+    private CalendarGateway gateway = new ICal4jCalendarGateway(); // Gateway: the only way out to a calendar file
     private Patient currentPatient;
     private MedicalService currentService;
 
@@ -66,11 +68,22 @@ public class AppointmentSystem {
         Appointment appointment = slot.book(currentPatient, currentService, referral, staff);
         if (appointment != null) {
             currentPatient.addAppointment(appointment);
+            appointments.add(appointment);
             staff.logAction("book appointment", currentPatient);
         }
         return appointment;
     }
 
+
+    // CO18. Returns the cancelled appointment, or null if it is unknown or not BOOKED/CONFIRMED.
+    public Appointment cancelAppointment(String appointmentId) {
+        Appointment appointment = find(appointments, a -> a.getAppointmentId().equals(appointmentId));
+        if (appointment == null || !appointment.cancel()) {
+            return null;
+        }
+        staff.logAction("cancel appointment", appointment.getPatient());
+        return appointment;
+    }
 
     public List<AvailabilitySlot> searchAvailability(String professionalId, String specialtyName, String locationId,
                                                      LocalDate fromDate, LocalDate toDate) {
@@ -212,6 +225,35 @@ public class AppointmentSystem {
             return -1;
         }
         return slots.size();
+    }
+
+    // CO23. Writes the matching appointments to an .ics file through the CalendarGateway.
+    // Returns the number of appointments written, 0 if there is nothing to export (no file written),
+    // -1 if the criteria are invalid, or -2 if the file cannot be written.
+    public int exportAppointments(String professionalId, String patientId, String referralType,
+                                  LocalDate fromDate, String filePath) {
+        int given = (professionalId != null ? 1 : 0) + (patientId != null ? 1 : 0) + (referralType != null ? 1 : 0);
+        HealthcareProfessional professional = find(professionals, p -> p.getEmployeeId().equals(professionalId));
+        Patient patient = find(patients, p -> p.getPatientId().equals(patientId));
+        if (given != 1 || (professionalId != null && professional == null) || (patientId != null && patient == null)) {
+            return -1;
+        }
+        LocalDate from = fromDate == null ? LocalDate.now() : fromDate;
+        List<CalendarEvent> events = new ArrayList<>();
+        for (Appointment appointment : appointments) {
+            if (appointment.isExportable(professional, patient, referralType, from)) {
+                events.add(appointment.toCalendarEvent(professional != null));
+            }
+        }
+        if (events.isEmpty()) {
+            return 0;
+        }
+        try {
+            gateway.exportEvents(events, filePath);
+        } catch (IOException e) {
+            return -2;
+        }
+        return events.size();
     }
 
     public MedicalService getCurrentService() {

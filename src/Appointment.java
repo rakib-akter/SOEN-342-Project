@@ -1,3 +1,5 @@
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 // An appointment. It takes its date, time and location from the slot it occupies.
@@ -28,6 +30,50 @@ public class Appointment {
         for (Resource resource : resources) {
             resource.allocate(this);
         }
+    }
+
+    // CO18: only a BOOKED or CONFIRMED appointment can be cancelled. Frees its slot.
+    public boolean cancel() {
+        if (status != AppointmentStatus.BOOKED && status != AppointmentStatus.CONFIRMED) {
+            return false;
+        }
+        status = AppointmentStatus.CANCELLED;
+        slot.markAvailable();
+        return true;
+    }
+
+    // CO23: should this appointment be in the exported calendar? Cancelled and past ones never are.
+    // Exactly one of professional, patient or referralType is given.
+    public boolean isExportable(HealthcareProfessional professional, Patient patient, String referralType,
+                                LocalDate fromDate) {
+        if (status == AppointmentStatus.CANCELLED || slot.getDate().isBefore(fromDate)) {
+            return false;
+        }
+        if (professional != null) {
+            return this.professional == professional;
+        }
+        if (patient != null) {
+            return this.patient == patient;
+        }
+        return referral != null && referral.getType().equalsIgnoreCase(referralType);
+    }
+
+    // CO23: only the service, time and location leave the clinic (no RAMQ number, insurance or diagnoses).
+    // A professional's calendar has no patient names.
+    public CalendarEvent toCalendarEvent(boolean forProfessional) {
+        String title = forProfessional ? service.getName()
+                : service.getName() + " - " + patient.getFirstName() + " " + patient.getLastName();
+        ClinicLocation location = slot.getLocation();
+        return new CalendarEvent(title, LocalDateTime.of(slot.getDate(), slot.getStartTime()),
+                LocalDateTime.of(slot.getDate(), slot.getEndTime()), location.getName() + ", " + location.getAddress());
+    }
+
+    public String getAppointmentId() {
+        return appointmentId;
+    }
+
+    public Patient getPatient() {
+        return patient;
     }
 
     public AvailabilitySlot getSlot() {

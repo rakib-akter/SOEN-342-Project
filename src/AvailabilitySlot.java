@@ -58,6 +58,11 @@ public class AvailabilitySlot {
         status = SlotStatus.BOOKED;
     }
 
+    // Called when the appointment occupying this slot is cancelled (CO18).
+    public void markAvailable() {
+        status = SlotStatus.AVAILABLE;
+    }
+
     public String getSlotId() {
         return slotId;
     }
@@ -72,6 +77,10 @@ public class AvailabilitySlot {
 
     public LocalTime getEndTime() {
         return endTime;
+    }
+
+    public ClinicLocation getLocation() {
+        return location;
     }
 
     public HealthcareProfessional getProfessional() {

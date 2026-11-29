@@ -38,6 +38,8 @@ public class Main {
             System.out.println("4. Book appointment");
             System.out.println("5. Export availability to CSV");
             System.out.println("6. View activity log");
+            System.out.println("7. Cancel appointment");
+            System.out.println("8. Export appointments to calendar (.ics)");
             System.out.println("0. Exit");
             String choice = ask("Choice");
             try {
@@ -61,6 +63,22 @@ public class Main {
                             System.out.println("No activity recorded yet.");
                         }
                         staff.getActivityLog().forEach(System.out::println);
+                    }
+                    case "7" -> {
+                        Appointment cancelled = system.cancelAppointment(ask("Appointment id"));
+                        System.out.println(cancelled == null
+                                ? "Cancel failed: unknown appointment, or it is not booked or confirmed."
+                                : "Cancelled: " + cancelled);
+                    }
+                    case "8" -> {
+                        System.out.println("Export the calendar of ONE of these (leave the other two blank):");
+                        int written = system.exportAppointments(ask("Professional id"), ask("Patient id"),
+                                ask("Referral type"), date(ask("From date (yyyy-mm-dd, blank for today)")),
+                                ask("Output file, e.g. calendar.ics"));
+                        System.out.println(written == -1 ? "Invalid export criteria: give exactly one known professional, patient or referral type."
+                                : written == -2 ? "Could not write the file."
+                                : written == 0 ? "Nothing to export."
+                                : "Exported " + written + " appointments.");
                     }
                     case "0" -> {
                         return;

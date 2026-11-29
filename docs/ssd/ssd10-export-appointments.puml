@@ -1,0 +1,26 @@
+@startuml ssd10-export-appointments
+title SSD - Export Appointments to Calendar (success and failure scenarios)
+hide footbox
+skinparam sequenceMessageAlign center
+
+actor ":AdministrativeStaff" as staff
+participant ":System" as sys
+
+note over staff, sys : Precondition: staff is identified and authenticated.\nExactly one of professionalId, patientId or referralType is given;\nfromDate is optional (default: today)
+
+loop export not done yet
+    staff -> sys : exportAppointments(professionalId, patientId,\nreferralType, fromDate, filePath)
+    alt matching appointments found (main)
+        sys --> staff : export summary: number of appointments\nwritten to the .ics file
+        note over staff, sys : Cancelled appointments are excluded. No RAMQ number, insurance,\ndiagnoses or other clinical data. A professional's calendar\nalso has no patient names
+    else none or several of professional / patient / referral type given,\nor the professional or patient is unknown (FAILURE)
+        sys --> staff : invalid export criteria
+    else no matching appointment from fromDate on (FAILURE)
+        sys --> staff : nothing to export
+        note over staff, sys : Staff changes the criteria, or the use case ends
+    else file cannot be written (FAILURE)
+        sys --> staff : cannot write file
+    end
+end
+
+@enduml

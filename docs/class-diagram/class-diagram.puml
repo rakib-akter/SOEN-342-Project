@@ -1,137 +1,181 @@
 @startuml class-diagram
-title Class Diagram (partial)
+title Class Diagram (Iteration 3, draft)
 hide empty members
 skinparam style strictuml
 skinparam linetype ortho
 skinparam nodesep 110
 skinparam ranksep 80
 
-class AppointmentSystem {
-  - patients : List<Patient>
-  - services : List<MedicalService>
-  - slots : List<AvailabilitySlot>
-  - professionals : List<HealthcareProfessional>
-  - specialties : List<Specialty>
-  - locations : List<ClinicLocation>
-  - staff : AdministrativeStaff
-  - currentPatient : Patient
-  - currentService : MedicalService
-  + findPatient(insuranceNumber : String, dateOfBirth : Date, phoneNumber : String, firstName : String, lastName : String) : List<Patient>
-  + selectMedicalService(patientId : String, serviceId : String) : List<Referral>
-  + bookAppointment(slotId : String, referralId : String) : Appointment
-  + searchAvailability(professionalId : String, specialtyName : String, locationId : String, fromDate : Date, toDate : Date) : List<AvailabilitySlot>
-  + makeAvailability(professionalId : String, locationId : String, fromDate : Date, toDate : Date, daysOfWeek : Set<DayOfWeek>, dayOfMonth : Integer, startTime : Time, endTime : Time, slotLength : Duration) : String
-  + importAvailability(filePath : String, locationId : String) : String
-  + exportAvailability(filePath : String) : Integer
-  - matchesPattern(date : Date, daysOfWeek : Set<DayOfWeek>, dayOfMonth : Integer) : Boolean
+package "Presentation" {
+  class Main {
+    + main(args : String[])
+  }
 }
 
-class Patient {
-  - patientId : String
-  - firstName : String
-  - lastName : String
-  - dateOfBirth : Date
-  - phoneNumber : String
-  - insuranceNumbers : List<String>
-  + matches(insuranceNumber : String, dateOfBirth : Date, phoneNumber : String, firstName : String, lastName : String) : Boolean
-  + getActiveReferrals() : List<Referral>
-  + getReferral(referralId : String) : Referral
-  + addAppointment(appointment : Appointment)
+package "Domain" {
+  class AppointmentSystem {
+    - patients : List<Patient>
+    - services : List<MedicalService>
+    - slots : List<AvailabilitySlot>
+    - professionals : List<HealthcareProfessional>
+    - specialties : List<Specialty>
+    - locations : List<ClinicLocation>
+    - appointments : List<Appointment>
+    - staff : AdministrativeStaff
+    - gateway : CalendarGateway
+    - currentPatient : Patient
+    - currentService : MedicalService
+    + findPatient(insuranceNumber : String, dateOfBirth : Date, phoneNumber : String, firstName : String, lastName : String) : List<Patient>
+    + selectMedicalService(patientId : String, serviceId : String) : List<Referral>
+    + bookAppointment(slotId : String, referralId : String) : Appointment
+    + searchAvailability(professionalId : String, specialtyName : String, locationId : String, fromDate : Date, toDate : Date) : List<AvailabilitySlot>
+    + makeAvailability(professionalId : String, locationId : String, fromDate : Date, toDate : Date, daysOfWeek : Set<DayOfWeek>, dayOfMonth : Integer, startTime : Time, endTime : Time, slotLength : Duration) : String
+    + importAvailability(filePath : String, locationId : String) : String
+    + exportAvailability(filePath : String) : Integer
+    + cancelAppointment(appointmentId : String)
+    + exportAppointments(professionalId : String, patientId : String, referralType : String, fromDate : Date, filePath : String) : Integer
+    - matchesPattern(date : Date, daysOfWeek : Set<DayOfWeek>, dayOfMonth : Integer) : Boolean
+  }
+
+  class Patient {
+    - patientId : String
+    - firstName : String
+    - lastName : String
+    - dateOfBirth : Date
+    - phoneNumber : String
+    - insuranceNumbers : List<String>
+    + matches(insuranceNumber : String, dateOfBirth : Date, phoneNumber : String, firstName : String, lastName : String) : Boolean
+    + getActiveReferrals() : List<Referral>
+    + getReferral(referralId : String) : Referral
+    + addAppointment(appointment : Appointment)
+  }
+
+  class Referral {
+    - referralId : String
+    - type : String
+    - status : ReferralStatus
+    + isActive() : Boolean
+    + getType() : String
+  }
+
+  class MedicalService {
+    - serviceId : String
+    - name : String
+    - requiresReferral : Boolean
+    + requiresReferral() : Boolean
+    + getResources() : List<Resource>
+    + resourcesFreeDuring(slot : AvailabilitySlot) : Boolean
+  }
+
+  class Resource {
+    - name : String
+    - type : ResourceType
+    + isFreeDuring(slot : AvailabilitySlot) : Boolean
+    + allocate(appointment : Appointment)
+  }
+
+  class Appointment {
+    - appointmentId : String
+    - status : AppointmentStatus
+    - arrivalTime : Time
+    - additionalNotes : String
+    + isExportable(professional : HealthcareProfessional, patient : Patient, referralType : String, fromDate : Date) : Boolean
+    + toCalendarEvent(forProfessional : Boolean) : CalendarEvent
+  }
+
+  class AvailabilitySlot {
+    - slotId : String
+    - date : Date
+    - startTime : Time
+    - endTime : Time
+    - status : SlotStatus
+    + book(patient : Patient, service : MedicalService, referral : Referral, staff : AdministrativeStaff) : Appointment
+    + isAvailable() : Boolean
+    + matches(professional : HealthcareProfessional, specialty : Specialty, location : ClinicLocation, fromDate : Date, toDate : Date) : Boolean
+    + overlaps(date : Date, startTime : Time, endTime : Time) : Boolean
+    + getLocation() : ClinicLocation
+    - markBooked()
+  }
+
+  class HealthcareProfessional {
+    - employeeId : String
+    - firstName : String
+    - lastName : String
+    - title : String
+    + practicesIn(specialty : Specialty) : Boolean
+    + practicesAt(location : ClinicLocation) : Boolean
+    + addSpecialty(specialty : Specialty)
+    + addLocation(location : ClinicLocation)
+    + addSlot(location : ClinicLocation, date : Date, startTime : Time, endTime : Time) : AvailabilitySlot
+  }
+
+  class Specialty {
+    - name : String
+  }
+
+  class ClinicLocation {
+    - locationId : String
+    - name : String
+    - address : String
+  }
+
+  class AdministrativeStaff {
+    - employeeId : String
+    - firstName : String
+    - lastName : String
+    + logAction(actionName : String)
+    + logAction(actionName : String, patient : Patient)
+  }
+
+  class ActivityLogEntry {
+    - timestamp : DateTime
+    - action : String
+  }
+
+  enum SlotStatus <<enumeration>> {
+    AVAILABLE
+    BOOKED
+  }
+  enum AppointmentStatus <<enumeration>> {
+    BOOKED
+    CONFIRMED
+    ARRIVED
+    COMPLETED
+    CANCELLED
+  }
+  enum ReferralStatus <<enumeration>> {
+    PENDING
+  }
+  enum ResourceType <<enumeration>> {
+    ROOM
+    EQUIPMENT
+    ROLE
+  }
 }
 
-class Referral {
-  - referralId : String
-  - status : ReferralStatus
-  + isActive() : Boolean
-}
+package "Data Source" {
+  class Database {
+    - connection : Connection
+    + Database(url : String)
+    + getConnection() : Connection
+    + close()
+  }
 
-class MedicalService {
-  - serviceId : String
-  - name : String
-  - requiresReferral : Boolean
-  + requiresReferral() : Boolean
-  + getResources() : List<Resource>
-  + resourcesFreeDuring(slot : AvailabilitySlot) : Boolean
-}
+  interface CalendarGateway <<interface>> {
+    + exportEvents(events : List<CalendarEvent>, filePath : String)
+  }
 
-class Resource {
-  - name : String
-  - type : ResourceType
-  + isFreeDuring(slot : AvailabilitySlot) : Boolean
-  + allocate(appointment : Appointment)
-}
+  class ICal4jCalendarGateway {
+    + exportEvents(events : List<CalendarEvent>, filePath : String)
+  }
 
-class Appointment {
-  - appointmentId : String
-  - status : AppointmentStatus
-}
-
-class AvailabilitySlot {
-  - slotId : String
-  - date : Date
-  - startTime : Time
-  - endTime : Time
-  - status : SlotStatus
-  + book(patient : Patient, service : MedicalService, referral : Referral, staff : AdministrativeStaff) : Appointment
-  + isAvailable() : Boolean
-  + matches(professional : HealthcareProfessional, specialty : Specialty, location : ClinicLocation, fromDate : Date, toDate : Date) : Boolean
-  + overlaps(date : Date, startTime : Time, endTime : Time) : Boolean
-  - markBooked()
-}
-
-class HealthcareProfessional {
-  - employeeId : String
-  - firstName : String
-  - lastName : String
-  - title : String
-  + practicesIn(specialty : Specialty) : Boolean
-  + practicesAt(location : ClinicLocation) : Boolean
-  + addSpecialty(specialty : Specialty)
-  + addLocation(location : ClinicLocation)
-  + addSlot(location : ClinicLocation, date : Date, startTime : Time, endTime : Time) : AvailabilitySlot
-}
-
-class Specialty {
-  - name : String
-}
-
-class ClinicLocation {
-  - locationId : String
-  - name : String
-  - address : String
-}
-
-class AdministrativeStaff {
-  - employeeId : String
-  - firstName : String
-  - lastName : String
-  + logAction(actionName : String)
-  + logAction(actionName : String, patient : Patient)
-}
-
-class ActivityLogEntry {
-  - timestamp : DateTime
-  - action : String
-}
-
-enum SlotStatus <<enumeration>> {
-  AVAILABLE
-  BOOKED
-}
-enum AppointmentStatus <<enumeration>> {
-  BOOKED
-  CONFIRMED
-  ARRIVED
-  COMPLETED
-  CANCELLED
-}
-enum ReferralStatus <<enumeration>> {
-  PENDING
-}
-enum ResourceType <<enumeration>> {
-  ROOM
-  EQUIPMENT
-  ROLE
+  class CalendarEvent {
+    - title : String
+    - start : DateTime
+    - end : DateTime
+    - location : String
+    + CalendarEvent(title : String, start : DateTime, end : DateTime, location : String)
+  }
 }
 
 ' Booking
@@ -154,6 +198,13 @@ HealthcareProfessional "*" -down-> "*" Specialty : Practices-in >
 ' Activity log
 AdministrativeStaff "0..1" -right-> "*" ActivityLogEntry : Performs >
 ActivityLogEntry "*" -up-> "0..1" Patient : Concerns >
+
+' Layers
+Main ..> AppointmentSystem
+AppointmentSystem "1" --> "1" CalendarGateway : exports-through >
+CalendarGateway <|.. ICal4jCalendarGateway
+Appointment ..> CalendarEvent : creates >
+CalendarGateway ..> CalendarEvent
 
 ' Layout only (no meaning)
 AppointmentSystem -[hidden]down- Patient

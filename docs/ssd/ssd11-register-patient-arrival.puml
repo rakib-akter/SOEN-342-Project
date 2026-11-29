@@ -1,0 +1,28 @@
+@startuml ssd11-register-patient-arrival
+title SSD - Register Patient Arrival (success and failure scenarios)
+hide footbox
+skinparam sequenceMessageAlign center
+
+actor ":AdministrativeStaff" as staff
+participant ":System" as sys
+
+note over staff, sys : Precondition: staff is identified and authenticated
+
+loop patient not yet identified
+    staff -> sys : findPatient(criteria)
+    alt one or more patients match (main)
+        sys --> staff : matching patients
+    else no patient matches (FAILURE)
+        sys --> staff : no patient found
+    end
+end
+
+staff -> sys : registerArrival(appointmentId)
+alt appointment is today and BOOKED or CONFIRMED (main)
+    sys --> staff : arrival registered
+else no valid appointment today: unknown, cancelled,\nalready arrived or another date (FAILURE)
+    sys --> staff : no valid appointment today
+    note over staff, sys : Use case ends; arrival is not registered
+end
+
+@enduml

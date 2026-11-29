@@ -12,7 +12,7 @@ public class Main {
                 new Patient("PT1", "Émilie", "Lavoie", LocalDate.of(1999, 1, 1), "514-555-0101",
                         List.of("LAVE99010101"), List.of()),
                 new Patient("PT2", "Olivier", "Côté", LocalDate.of(1985, 6, 15), "514-555-0102",
-                        List.of("COTO85061502"), List.of(new Referral("R1"))),
+                        List.of("COTO85061502"), List.of(new Referral("R1", "Cardiology"))),
                 new Patient("PT3", "Fatima", "Benali", LocalDate.of(1990, 3, 22), "438-555-0103",
                         List.of(), List.of()),
                 new Patient("PT4", "Thomas", "Girard", LocalDate.of(1992, 8, 24), "514-555-0104",

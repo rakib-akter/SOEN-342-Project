@@ -1,5 +1,5 @@
 @startuml class-diagram
-title Class Diagram (Iteration 3, draft)
+title Class Diagram (Iteration 3)
 hide empty members
 skinparam style strictuml
 skinparam linetype ortho
@@ -25,6 +25,12 @@ package "Domain" {
     - gateway : CalendarGateway
     - currentPatient : Patient
     - currentService : MedicalService
+    - slotMapper : AvailabilitySlotMapper
+    - appointmentMapper : AppointmentMapper
+    - professionalMapper : HealthcareProfessionalMapper
+    - specialtyMapper : SpecialtyMapper
+    - logMapper : ActivityLogEntryMapper
+    + AppointmentSystem(database : Database, staffId : String)
     + findPatient(insuranceNumber : String, dateOfBirth : Date, phoneNumber : String, firstName : String, lastName : String) : List<Patient>
     + selectMedicalService(patientId : String, serviceId : String) : List<Referral>
     + bookAppointment(slotId : String, referralId : String) : Appointment
@@ -32,8 +38,9 @@ package "Domain" {
     + makeAvailability(professionalId : String, locationId : String, fromDate : Date, toDate : Date, daysOfWeek : Set<DayOfWeek>, dayOfMonth : Integer, startTime : Time, endTime : Time, slotLength : Duration) : String
     + importAvailability(filePath : String, locationId : String) : String
     + exportAvailability(filePath : String) : Integer
-    + cancelAppointment(appointmentId : String)
+    + cancelAppointment(appointmentId : String) : Appointment
     + exportAppointments(professionalId : String, patientId : String, referralType : String, fromDate : Date, filePath : String) : Integer
+    + registerArrival(appointmentId : String) : Appointment
     - matchesPattern(date : Date, daysOfWeek : Set<DayOfWeek>, dayOfMonth : Integer) : Boolean
   }
 
@@ -79,6 +86,8 @@ package "Domain" {
     - status : AppointmentStatus
     - arrivalTime : Time
     - additionalNotes : String
+    + cancel() : Boolean
+    + registerArrival(staff : AdministrativeStaff) : Boolean
     + isExportable(professional : HealthcareProfessional, patient : Patient, referralType : String, fromDate : Date) : Boolean
     + toCalendarEvent(forProfessional : Boolean) : CalendarEvent
   }
@@ -94,6 +103,7 @@ package "Domain" {
     + matches(professional : HealthcareProfessional, specialty : Specialty, location : ClinicLocation, fromDate : Date, toDate : Date) : Boolean
     + overlaps(date : Date, startTime : Time, endTime : Time) : Boolean
     + getLocation() : ClinicLocation
+    + markAvailable()
     - markBooked()
   }
 
@@ -107,10 +117,17 @@ package "Domain" {
     + addSpecialty(specialty : Specialty)
     + addLocation(location : ClinicLocation)
     + addSlot(location : ClinicLocation, date : Date, startTime : Time, endTime : Time) : AvailabilitySlot
+    + addSlot(slot : AvailabilitySlot)
   }
 
   class Specialty {
     - name : String
+  }
+
+  class ExternalPhysician {
+    - firstName : String
+    - lastName : String
+    - licenseNumber : String
   }
 
   class ClinicLocation {
@@ -123,8 +140,8 @@ package "Domain" {
     - employeeId : String
     - firstName : String
     - lastName : String
-    + logAction(actionName : String)
-    + logAction(actionName : String, patient : Patient)
+    + logAction(actionName : String) : ActivityLogEntry
+    + logAction(actionName : String, patient : Patient) : ActivityLogEntry
   }
 
   class ActivityLogEntry {
@@ -157,6 +174,8 @@ package "Data Source" {
   class Database {
     - connection : Connection
     + Database(url : String)
+    + execute(sql : String, values : Object[])
+    + query(sql : String, reader : RowReader, values : Object[])
     + getConnection() : Connection
     + close()
   }
@@ -184,13 +203,20 @@ Appointment "*" -up- "1" Patient : Attends <
 Appointment "*" -up-> "0..1" Referral : Results-in <
 Appointment "*" -left-> "1" MedicalService : Is-for >
 MedicalService "*" -down-> "*" Resource : Requires >
-Appointment "*" -- "*" Resource : Allocates >
-Appointment "*" -down-> "1" AvailabilitySlot : Occupies >
-Appointment "*" -down-> "1" HealthcareProfessional : Conducts <
+Appointment "appointments\n*" -- "*" Resource : Allocates >
+Appointment "*" -down-> "slot\n1" AvailabilitySlot : Occupies >
+Appointment "appointments\n*" -down- "professional\n1" HealthcareProfessional : Conducts <
 Appointment "*" -right-> "0..1" AdministrativeStaff : Requests <
+Appointment "*" -right-> "0..1" AdministrativeStaff : Registers-arrival-for <
+
+' Referral (role names used by OCL C2 and C3)
+Referral "*" --> "referringProfessional\n0..1" HealthcareProfessional : Issues <
+Referral "*" --> "externalPhysician\n0..1" ExternalPhysician : Issues <
+Referral "*" --> "requestedSpecialty\n0..1" Specialty : Requests >
+Referral "*" --> "requestedProfessional\n0..1\n\n\n\n" HealthcareProfessional : Requests >
 
 ' Availability
-HealthcareProfessional "1" -right- "*" AvailabilitySlot : Offers >
+HealthcareProfessional "1" -right- "slots\n*" AvailabilitySlot : Offers >
 AvailabilitySlot "*" -down-> "1" ClinicLocation : Held-at >
 HealthcareProfessional "*" -down-> "1..*" ClinicLocation : Practices-at >
 HealthcareProfessional "*" -down-> "*" Specialty : Practices-in >
@@ -201,6 +227,12 @@ ActivityLogEntry "*" -up-> "0..1" Patient : Concerns >
 
 ' Layers
 Main ..> AppointmentSystem
+Main ..> Database : creates >
+
+note bottom of Database
+  Data Mappers (persistence layer, Data Mapper pattern):
+  see class-diagram-persistence
+end note
 AppointmentSystem "1" --> "1" CalendarGateway : exports-through >
 CalendarGateway <|.. ICal4jCalendarGateway
 Appointment ..> CalendarEvent : creates >

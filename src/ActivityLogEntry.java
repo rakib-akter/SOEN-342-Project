@@ -7,9 +7,26 @@ public class ActivityLogEntry {
     private Patient patient;
 
     public ActivityLogEntry(String actionName, Patient patient) {
-        this.timestamp = LocalDateTime.now();
+        this(LocalDateTime.now(), actionName, patient);
+    }
+
+    // Rebuilds a saved entry when it is loaded.
+    public ActivityLogEntry(LocalDateTime timestamp, String actionName, Patient patient) {
+        this.timestamp = timestamp;
         this.action = actionName;
         this.patient = patient;
+    }
+
+    public LocalDateTime getTimestamp() {
+        return timestamp;
+    }
+
+    public String getAction() {
+        return action;
+    }
+
+    public Patient getPatient() {
+        return patient;
     }
 
     public String toString() {

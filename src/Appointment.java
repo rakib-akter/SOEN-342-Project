@@ -18,15 +18,24 @@ public class Appointment {
 
     public Appointment(Patient patient, AvailabilitySlot slot, HealthcareProfessional professional,
                        MedicalService service, Referral referral, AdministrativeStaff staff) {
-        this.appointmentId = "A" + nextId++;
-        this.status = AppointmentStatus.BOOKED;
+        this("A" + nextId, AppointmentStatus.BOOKED, patient, slot, professional, service, referral, staff,
+                service.getResources());
+    }
+
+    // Rebuilds a saved appointment when it is loaded. New ids continue after the highest one loaded.
+    public Appointment(String appointmentId, AppointmentStatus status, Patient patient, AvailabilitySlot slot,
+                       HealthcareProfessional professional, MedicalService service, Referral referral,
+                       AdministrativeStaff staff, List<Resource> resources) {
+        this.appointmentId = appointmentId;
+        nextId = Math.max(nextId, Integer.parseInt(appointmentId.substring(1)) + 1);
+        this.status = status;
         this.patient = patient;
         this.slot = slot;
         this.professional = professional;
         this.service = service;
         this.referral = referral;
         this.staff = staff;
-        this.resources = service.getResources();
+        this.resources = resources;
         for (Resource resource : resources) {
             resource.allocate(this);
         }
@@ -82,6 +91,22 @@ public class Appointment {
 
     public AppointmentStatus getStatus() {
         return status;
+    }
+
+    public MedicalService getService() {
+        return service;
+    }
+
+    public Referral getReferral() {
+        return referral;
+    }
+
+    public AdministrativeStaff getStaff() {
+        return staff;
+    }
+
+    public List<Resource> getResources() {
+        return resources;
     }
 
     public String toString() {

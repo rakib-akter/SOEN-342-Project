@@ -52,6 +52,11 @@ public class HealthcareProfessional {
         return slot;
     }
 
+    // Adds a saved slot when it is loaded.
+    public void addSlot(AvailabilitySlot slot) {
+        slots.add(slot);
+    }
+
     public String getEmployeeId() {
         return employeeId;
     }
@@ -70,6 +75,10 @@ public class HealthcareProfessional {
 
     public List<Specialty> getSpecialties() {
         return specialties;
+    }
+
+    public List<ClinicLocation> getLocations() {
+        return locations;
     }
 
     public String toString() {

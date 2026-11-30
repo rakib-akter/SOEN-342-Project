@@ -1,32 +1,16 @@
+import java.sql.SQLException;
 import java.time.*;
 import java.util.*;
 
 public class Main {
     private static final Scanner in = new Scanner(System.in);
 
-    public static void main(String[] args) {
-        List<ClinicLocation> locations = List.of(
-                new ClinicLocation("L1", "Downtown Clinic", "1000 Sainte-Catherine St W, Montreal"),
-                new ClinicLocation("L2", "Laval Clinic", "500 Saint-Martin Blvd, Laval"));
-        List<Patient> patients = List.of(
-                new Patient("PT1", "Émilie", "Lavoie", LocalDate.of(1999, 1, 1), "514-555-0101",
-                        List.of("LAVE99010101"), List.of()),
-                new Patient("PT2", "Olivier", "Côté", LocalDate.of(1985, 6, 15), "514-555-0102",
-                        List.of("COTO85061502"), List.of(new Referral("R1", "Cardiology"))),
-                new Patient("PT3", "Fatima", "Benali", LocalDate.of(1990, 3, 22), "438-555-0103",
-                        List.of(), List.of()),
-                new Patient("PT4", "Thomas", "Girard", LocalDate.of(1992, 8, 24), "514-555-0104",
-                        List.of("GIRT92082403"), List.of()));
-        // Predefined resources. Nurse is a role, not a specific person.
-        Resource examRoom = new Resource("Exam room 1", ResourceType.ROOM);
-        Resource ecg = new Resource("ECG machine", ResourceType.EQUIPMENT);
-        Resource nurse = new Resource("Nurse", ResourceType.ROLE);
-        List<MedicalService> services = List.of(
-                new MedicalService("MS1", "General consultation", false),
-                new MedicalService("MS2", "Cardiology consultation", true, List.of(examRoom, ecg, nurse)),
-                new MedicalService("MS3", "Dermatology consultation", true, List.of(examRoom)));
-        AdministrativeStaff staff = new AdministrativeStaff("E1", "Julie", "Martin");
-        AppointmentSystem system = new AppointmentSystem(staff, locations, patients, services);
+    public static void main(String[] args) throws SQLException {
+        // The first run creates clinic.db with the startup data (locations, patients, services, resources, staff).
+        Database database = new Database(Database.URL);
+        AppointmentSystem system = new AppointmentSystem(database, "E1");
+        AdministrativeStaff staff = system.getStaff();
+        List<MedicalService> services = system.getServices();
 
         System.out.println("Clinic Appointment System (PoC). Logged in as " + staff + ".");
         System.out.println("Clinic locations: L1 Downtown Clinic, L2 Laval Clinic");
@@ -81,10 +65,13 @@ public class Main {
                                 : "Exported " + written + " appointments.");
                     }
                     case "0" -> {
+                        database.close();
                         return;
                     }
                     default -> System.out.println("Unknown choice.");
                 }
+            } catch (IllegalStateException e) {
+                System.out.println(e.getMessage()); // database error
             } catch (RuntimeException e) {
                 System.out.println("Invalid input, please try again.");
             }

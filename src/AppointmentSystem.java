@@ -8,25 +8,44 @@ import java.util.*;
 import java.util.function.Predicate;
 
 // Facade controller: receives every system operation and keeps the data in memory.
+// The data is loaded from the database at startup, and every change is saved right away (Data Mappers).
 public class AppointmentSystem {
     private List<Patient> patients;
     private List<MedicalService> services;
-    private List<AvailabilitySlot> slots = new ArrayList<>();
-    private List<Appointment> appointments = new ArrayList<>();
-    private List<HealthcareProfessional> professionals = new ArrayList<>();
-    private List<Specialty> specialties = new ArrayList<>();
+    private List<AvailabilitySlot> slots;
+    private List<Appointment> appointments;
+    private List<HealthcareProfessional> professionals;
+    private List<Specialty> specialties;
     private List<ClinicLocation> locations;
     private AdministrativeStaff staff;
     private CalendarGateway gateway = new ICal4jCalendarGateway(); // Gateway: the only way out to a calendar file
     private Patient currentPatient;
     private MedicalService currentService;
+    private AvailabilitySlotMapper slotMapper;
+    private AppointmentMapper appointmentMapper;
+    private HealthcareProfessionalMapper professionalMapper;
+    private SpecialtyMapper specialtyMapper;
+    private ActivityLogEntryMapper logMapper;
 
-    public AppointmentSystem(AdministrativeStaff staff, List<ClinicLocation> locations,
-                             List<Patient> patients, List<MedicalService> services) {
-        this.staff = staff;
-        this.locations = locations;
-        this.patients = patients;
-        this.services = services;
+    // Loads everything from the database. staffId is the logged-in AdministrativeStaff member.
+    public AppointmentSystem(Database database, String staffId) {
+        slotMapper = new AvailabilitySlotMapper(database);
+        appointmentMapper = new AppointmentMapper(database);
+        professionalMapper = new HealthcareProfessionalMapper(database);
+        specialtyMapper = new SpecialtyMapper(database);
+        logMapper = new ActivityLogEntryMapper(database);
+
+        locations = new ClinicLocationMapper(database).findAll();
+        specialties = specialtyMapper.findAll();
+        List<Resource> resources = new ResourceMapper(database).findAll();
+        services = new MedicalServiceMapper(database).findAll(resources);
+        professionals = professionalMapper.findAll(specialties, locations);
+        List<AdministrativeStaff> staffMembers = new AdministrativeStaffMapper(database).findAll();
+        staff = find(staffMembers, s -> s.getEmployeeId().equals(staffId));
+        patients = new PatientMapper(database).findAll();
+        slots = slotMapper.findAll(professionals, locations);
+        appointments = appointmentMapper.findAll(patients, slots, services, staffMembers, resources);
+        staff.getActivityLog().addAll(logMapper.findByStaff(staff, patients));
     }
 
     // CO1
@@ -69,7 +88,9 @@ public class AppointmentSystem {
         if (appointment != null) {
             currentPatient.addAppointment(appointment);
             appointments.add(appointment);
-            staff.logAction("book appointment", currentPatient);
+            appointmentMapper.insert(appointment);
+            slotMapper.update(slot);
+            logMapper.insert(staff.logAction("book appointment", currentPatient), staff);
         }
         return appointment;
     }
@@ -81,7 +102,9 @@ public class AppointmentSystem {
         if (appointment == null || !appointment.cancel()) {
             return null;
         }
-        staff.logAction("cancel appointment", appointment.getPatient());
+        appointmentMapper.update(appointment);
+        slotMapper.update(appointment.getSlot());
+        logMapper.insert(staff.logAction("cancel appointment", appointment.getPatient()), staff);
         return appointment;
     }
 
@@ -134,11 +157,12 @@ public class AppointmentSystem {
                     skipped++;
                 } else {
                     slots.add(slot);
+                    slotMapper.insert(slot);
                     created++;
                 }
             }
         }
-        staff.logAction("make availability");
+        logMapper.insert(staff.logAction("make availability"), staff);
         return "Created " + created + " slots, skipped " + skipped + " (clash with an existing slot).";
     }
 
@@ -185,19 +209,22 @@ public class AppointmentSystem {
                 if (specialty == null) {
                     specialty = new Specialty(specialtyName);
                     specialties.add(specialty);
+                    specialtyMapper.insert(specialty);
                 }
                 professional.addSpecialty(specialty);
             }
             professional.addLocation(location);
+            professionalMapper.save(professional);
             AvailabilitySlot slot = professional.addSlot(location, date, start, end);
             if (slot == null) {
                 skipped++;
             } else {
                 slots.add(slot);
+                slotMapper.insert(slot);
                 imported++;
             }
         }
-        staff.logAction("import availability");
+        logMapper.insert(staff.logAction("import availability"), staff);
         return "Imported " + imported + " slots, skipped " + skipped + " rows (malformed or duplicate).";
     }
 
@@ -258,6 +285,14 @@ public class AppointmentSystem {
 
     public MedicalService getCurrentService() {
         return currentService;
+    }
+
+    public AdministrativeStaff getStaff() {
+        return staff;
+    }
+
+    public List<MedicalService> getServices() {
+        return services;
     }
 
     // Weekly (days of the week) or monthly (day of the month) repeat pattern.

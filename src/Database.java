@@ -1,10 +1,13 @@
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 
-// Opens the SQLite database and creates its tables. The tables follow the System Data Model
-// (docs/data-model/data-model.puml). Dates and times are stored as ISO text, booleans as 0/1, enums by name.
+// Opens the SQLite database, creates its tables and runs the SQL of the Data Mappers. The tables follow the
+// System Data Model (docs/data-model/data-model.puml). Dates and times are stored as ISO text, booleans as 0/1,
+// enums by name.
 public class Database {
     public static final String URL = "jdbc:sqlite:clinic.db";
 
@@ -163,9 +166,44 @@ public class Database {
         )"""
     };
 
+    // Loaded when the system starts (use-case assumption 21). Written once, into a new database.
+    // The referral has an issuer (C2) and a requested specialty (C3).
+    private static final String[] STARTUP_DATA = {
+        """
+        INSERT INTO ClinicLocation VALUES
+            ('L1', 'Downtown Clinic', '1000 Sainte-Catherine St W, Montreal'),
+            ('L2', 'Laval Clinic', '500 Saint-Martin Blvd, Laval')""",
+        """
+        INSERT INTO Patient VALUES
+            ('PT1', 'Émilie', 'Lavoie', '1999-01-01', '514-555-0101'),
+            ('PT2', 'Olivier', 'Côté', '1985-06-15', '514-555-0102'),
+            ('PT3', 'Fatima', 'Benali', '1990-03-22', '438-555-0103'),
+            ('PT4', 'Thomas', 'Girard', '1992-08-24', '514-555-0104')""",
+        """
+        INSERT INTO Insurance (patientId, insuranceNumber, type) VALUES
+            ('PT1', 'LAVE99010101', 'RAMQ'), ('PT2', 'COTO85061502', 'RAMQ'), ('PT4', 'GIRT92082403', 'RAMQ')""",
+        "INSERT INTO Specialty VALUES ('Cardiology')",
+        "INSERT INTO ExternalPhysician VALUES ('X1', 'Marc', 'Tremblay', '1-23456')",
+        """
+        INSERT INTO Referral (referralId, patientId, issuedByPhysicianId, requestedSpecialtyName, type, status)
+        VALUES ('R1', 'PT2', 'X1', 'Cardiology', 'Cardiology', 'PENDING')""",
+        // Nurse is a role, not a specific person.
+        "INSERT INTO Resource VALUES ('Exam room 1', 'ROOM'), ('ECG machine', 'EQUIPMENT'), ('Nurse', 'ROLE')",
+        """
+        INSERT INTO MedicalService (serviceId, name, requiresReferral) VALUES
+            ('MS1', 'General consultation', 0),
+            ('MS2', 'Cardiology consultation', 1),
+            ('MS3', 'Dermatology consultation', 1)""",
+        """
+        INSERT INTO Requires VALUES
+            ('MS2', 'Exam room 1'), ('MS2', 'ECG machine'), ('MS2', 'Nurse'), ('MS3', 'Exam room 1')""",
+        "INSERT INTO ClinicStaff (employeeId, staffType, firstName, lastName) VALUES ('E1', 'ADMINISTRATIVE', 'Julie', 'Martin')"
+    };
+
     private Connection connection;
 
-    // Opens the database at url (for example Database.URL), turns foreign keys on and creates any missing table.
+    // Opens the database at url (for example Database.URL), turns foreign keys on, creates any missing table
+    // and, if the database is new, writes the startup data.
     public Database(String url) throws SQLException {
         connection = DriverManager.getConnection(url);
         try (Statement statement = connection.createStatement()) {
@@ -173,7 +211,55 @@ public class Database {
             for (String createTable : SCHEMA) {
                 statement.execute(createTable);
             }
+            if (statement.executeQuery("SELECT COUNT(*) FROM ClinicLocation").getInt(1) == 0) {
+                connection.setAutoCommit(false); // all or nothing
+                for (String insert : STARTUP_DATA) {
+                    statement.execute(insert);
+                }
+                connection.commit();
+                connection.setAutoCommit(true);
+            }
         }
+    }
+
+    // Reads one row of a query result (used by the Data Mappers).
+    public interface RowReader {
+        void read(ResultSet row) throws SQLException;
+    }
+
+    // Runs an INSERT or UPDATE. The values fill the ? in order.
+    public void execute(String sql, Object... values) {
+        try (PreparedStatement statement = prepare(sql, values)) {
+            statement.executeUpdate();
+        } catch (SQLException e) {
+            throw new IllegalStateException("Database error: " + e.getMessage(), e);
+        }
+    }
+
+    // Runs a SELECT and hands every row to reader. The values fill the ? in order.
+    public void query(String sql, RowReader reader, Object... values) {
+        try (PreparedStatement statement = prepare(sql, values); ResultSet row = statement.executeQuery()) {
+            while (row.next()) {
+                reader.read(row);
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Database error: " + e.getMessage(), e);
+        }
+    }
+
+    // Booleans become 0/1; dates, times and enums become text (toString gives ISO dates and enum names).
+    private PreparedStatement prepare(String sql, Object... values) throws SQLException {
+        PreparedStatement statement = connection.prepareStatement(sql);
+        for (int i = 0; i < values.length; i++) {
+            Object value = values[i];
+            if (value instanceof Boolean flag) {
+                value = flag ? 1 : 0;
+            } else if (value != null && !(value instanceof String) && !(value instanceof Number)) {
+                value = value.toString();
+            }
+            statement.setObject(i + 1, value);
+        }
+        return statement;
     }
 
     public Connection getConnection() {

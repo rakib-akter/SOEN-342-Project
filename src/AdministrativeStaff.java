@@ -13,14 +13,19 @@ public class AdministrativeStaff {
         this.lastName = lastName;
     }
 
-    // Creator: the staff member records the activities it performs (Performs).
-    public void logAction(String actionName) {
-        logAction(actionName, null);
+    // Creator: the staff member records the activities it performs (Performs). Returns the new entry.
+    public ActivityLogEntry logAction(String actionName) {
+        return logAction(actionName, null);
     }
 
-    public void logAction(String actionName, Patient patient) {
+    public ActivityLogEntry logAction(String actionName, Patient patient) {
         ActivityLogEntry entry = new ActivityLogEntry(actionName, patient);
         activityLog.add(entry);
+        return entry;
+    }
+
+    public String getEmployeeId() {
+        return employeeId;
     }
 
     public List<ActivityLogEntry> getActivityLog() {

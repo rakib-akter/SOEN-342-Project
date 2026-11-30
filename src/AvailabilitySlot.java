@@ -15,11 +15,18 @@ public class AvailabilitySlot {
 
     public AvailabilitySlot(LocalDate date, LocalTime startTime, LocalTime endTime,
                             HealthcareProfessional professional, ClinicLocation location) {
-        this.slotId = "S" + nextId++;
+        this("S" + nextId, date, startTime, endTime, SlotStatus.AVAILABLE, professional, location);
+    }
+
+    // Rebuilds a saved slot when it is loaded. New ids continue after the highest one loaded.
+    public AvailabilitySlot(String slotId, LocalDate date, LocalTime startTime, LocalTime endTime, SlotStatus status,
+                            HealthcareProfessional professional, ClinicLocation location) {
+        this.slotId = slotId;
+        nextId = Math.max(nextId, Integer.parseInt(slotId.substring(1)) + 1);
         this.date = date;
         this.startTime = startTime;
         this.endTime = endTime;
-        this.status = SlotStatus.AVAILABLE;
+        this.status = status;
         this.professional = professional;
         this.location = location;
     }
@@ -81,6 +88,10 @@ public class AvailabilitySlot {
 
     public ClinicLocation getLocation() {
         return location;
+    }
+
+    public SlotStatus getStatus() {
+        return status;
     }
 
     public HealthcareProfessional getProfessional() {

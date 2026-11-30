@@ -5,26 +5,33 @@ skinparam sequenceMessageAlign center
 
 participant "<u>:Main</u>" as main
 participant "<u>:AppointmentSystem</u>" as sys
+collections "<u>:HealthcareProfessional</u>" as professionals
+collections "<u>:Patient</u>" as patients
 participant "<u>appointment:Appointment</u>" as appt
 participant "<u>slot:AvailabilitySlot</u>" as slot
 participant "<u>referral:Referral</u>" as ref
 participant "<u>service:MedicalService</u>" as service
 participant "<u>patient:Patient</u>" as patient
+participant "<u>location:ClinicLocation</u>" as location
 participant "<u>event:CalendarEvent</u>" as event
 participant "<u>:CalendarGateway</u>" as gateway
 
 [-> main : export appointments to calendar
 main -> sys : count := exportAppointments(professionalId, patientId,\nreferralType, fromDate, filePath)
+sys -> professionals : [professionalId given] professional := find(professionalId)
+sys -> patients : [patientId given] patient := find(patientId)
 sys -> appt : ~*[for each appointment in appointments]\nok := isExportable(professional, patient, referralType, fromDate)
 appt -> slot : date := getDate()
 appt -> ref : [referralType given] type := getType()
 sys -> appt : [ok] event := toCalendarEvent(forProfessional)
-appt -> slot : getStartTime(), getEndTime(), getLocation()
 appt -> service : getName()
 appt -> patient : [not forProfessional] getFirstName(), getLastName()
+appt -> slot : location := getLocation()
+appt -> slot : getDate(), getStartTime(), getEndTime()
+appt -> location : getName(), getAddress()
 create event
 appt -> event : create(title, start, end, location)
-sys -> gateway : exportEvents(events, filePath)
+sys -> gateway : [events not empty] exportEvents(events, filePath)
 
 note over appt, gateway : Skips cancelled appointments. No RAMQ, insurance or diagnoses
 @enduml

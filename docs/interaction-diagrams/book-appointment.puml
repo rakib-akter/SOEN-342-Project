@@ -8,6 +8,7 @@ collections "<u>:AvailabilitySlot</u>" as slots
 rectangle "<u>patient:Patient</u>" as p
 collections "<u>:Referral</u>" as referrals
 collections "<u>:Appointment</u>" as appts
+collections "<u>:Appointment</u>" as allAppts
 rectangle "<u>slot:AvailabilitySlot</u>" as slot
 rectangle "<u>service:MedicalService</u>" as service
 rectangle "<u>resource:Resource</u>" as r
@@ -29,9 +30,10 @@ service -- r : "3.2.1*: [for each resource in resources]\nfree := isFreeDuring(s
 slot -- a : "3.3: [ok] appointment := create(patient, self, professional,\nservice, referral, staff) >"
 a -- service : "3.3.1: resources := getResources() >"
 a -- r : "3.3.2*: [for each resource in resources]\nallocate(appointment) >"
-ctrl -- staff : "5: [appointment created]\nlogAction('book appointment', patient) >"
-staff -- e : "5.1: entry := create('book appointment', patient) >"
-staff -- entries : "5.2: add(entry) >"
+ctrl -- allAppts : "5: [appointment created] add(appointment) >"
+ctrl -- staff : "6: [appointment created]\nlogAction('book appointment', patient) >"
+staff -- e : "6.1: entry := create('book appointment', patient) >"
+staff -- entries : "6.2: add(entry) >"
 
 note right of ctrl
   patient, service: current booking request

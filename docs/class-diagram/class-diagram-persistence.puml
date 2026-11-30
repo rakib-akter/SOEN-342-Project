@@ -1,0 +1,138 @@
+@startuml class-diagram-persistence
+title Class Diagram (Iteration 3) - Persistence Layer (Data Mapper)
+hide empty members
+skinparam style strictuml
+left to right direction
+skinparam linetype ortho
+skinparam nodesep 30
+skinparam ranksep 120
+
+' Same classes as class-diagram.puml. Domain classes are shown by name only;
+' their attributes and methods are in the main class diagram.
+
+package "Domain" {
+  class AppointmentSystem
+  class Patient
+  class Referral
+  class Appointment
+  class AvailabilitySlot
+  class HealthcareProfessional
+  class Specialty
+  class ClinicLocation
+  class MedicalService
+  class Resource
+  class AdministrativeStaff
+  class ActivityLogEntry
+}
+
+package "Data Source" {
+  ' Data Mappers: move data between the domain objects and the Database (Data Mapper pattern)
+  class PatientMapper {
+    - database : Database
+    - referralMapper : ReferralMapper
+    + findAll() : List<Patient>
+  }
+  class ReferralMapper {
+    - database : Database
+    + findByPatient(patientId : String) : List<Referral>
+  }
+  class AppointmentMapper {
+    - database : Database
+    + insert(appointment : Appointment)
+    + update(appointment : Appointment)
+    + findAll(patients : List<Patient>, slots : List<AvailabilitySlot>,\n services : List<MedicalService>, staffMembers : List<AdministrativeStaff>,\n resources : List<Resource>) : List<Appointment>
+  }
+  class AvailabilitySlotMapper {
+    - database : Database
+    + insert(slot : AvailabilitySlot)
+    + update(slot : AvailabilitySlot)
+    + findAll(professionals : List<HealthcareProfessional>,\n locations : List<ClinicLocation>) : List<AvailabilitySlot>
+  }
+  class HealthcareProfessionalMapper {
+    - database : Database
+    + save(professional : HealthcareProfessional)
+    + findAll(specialties : List<Specialty>,\n locations : List<ClinicLocation>) : List<HealthcareProfessional>
+  }
+  class SpecialtyMapper {
+    - database : Database
+    + insert(specialty : Specialty)
+    + findAll() : List<Specialty>
+  }
+  class ClinicLocationMapper {
+    - database : Database
+    + findAll() : List<ClinicLocation>
+  }
+  class MedicalServiceMapper {
+    - database : Database
+    + findAll(resources : List<Resource>) : List<MedicalService>
+  }
+  class ResourceMapper {
+    - database : Database
+    + findAll() : List<Resource>
+  }
+  class AdministrativeStaffMapper {
+    - database : Database
+    + findAll() : List<AdministrativeStaff>
+  }
+  class ActivityLogEntryMapper {
+    - database : Database
+    + insert(entry : ActivityLogEntry, staff : AdministrativeStaff)
+    + findByStaff(staff : AdministrativeStaff,\n patients : List<Patient>) : List<ActivityLogEntry>
+  }
+
+  class Database {
+    - connection : Connection
+    + Database(url : String)
+    + execute(sql : String, values : Object[])
+    + query(sql : String, reader : RowReader, values : Object[])
+    + getConnection() : Connection
+    + close()
+  }
+
+  interface RowReader <<interface>> {
+    + read(row : ResultSet)
+  }
+}
+
+' AppointmentSystem keeps 5 mappers (solid). The other 5 (dashed) are only used when it loads the data at startup.
+AppointmentSystem "1" --> "1" AvailabilitySlotMapper
+AppointmentSystem "1" --> "1" AppointmentMapper
+AppointmentSystem "1" --> "1" HealthcareProfessionalMapper
+AppointmentSystem "1" --> "1" SpecialtyMapper
+AppointmentSystem "1" --> "1" ActivityLogEntryMapper
+AppointmentSystem ..> PatientMapper
+AppointmentSystem ..> ClinicLocationMapper
+AppointmentSystem ..> MedicalServiceMapper
+AppointmentSystem ..> ResourceMapper
+AppointmentSystem ..> AdministrativeStaffMapper
+PatientMapper "1" --> "1" ReferralMapper
+
+' Every mapper reads and writes through the Database
+PatientMapper --> Database
+ReferralMapper --> Database
+AppointmentMapper --> Database
+AvailabilitySlotMapper --> Database
+HealthcareProfessionalMapper --> Database
+SpecialtyMapper --> Database
+ClinicLocationMapper --> Database
+MedicalServiceMapper --> Database
+ResourceMapper --> Database
+AdministrativeStaffMapper --> Database
+ActivityLogEntryMapper --> Database
+Database ..> RowReader
+
+' Each mapper builds and saves its domain objects. Domain classes never depend on a mapper.
+PatientMapper ..> Patient
+ReferralMapper ..> Referral
+AppointmentMapper ..> Appointment
+AvailabilitySlotMapper ..> AvailabilitySlot
+HealthcareProfessionalMapper ..> HealthcareProfessional
+SpecialtyMapper ..> Specialty
+ClinicLocationMapper ..> ClinicLocation
+MedicalServiceMapper ..> MedicalService
+ResourceMapper ..> Resource
+AdministrativeStaffMapper ..> AdministrativeStaff
+ActivityLogEntryMapper ..> ActivityLogEntry
+
+
+@enduml

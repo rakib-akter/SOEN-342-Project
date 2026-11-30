@@ -88,8 +88,7 @@ public class Database {
             serviceId TEXT PRIMARY KEY,
             name TEXT NOT NULL,
             requiresReferral BOOLEAN NOT NULL,
-            isInsured BOOLEAN,
-            fee DECIMAL
+            isInsured BOOLEAN
         )""",
         """
         CREATE TABLE IF NOT EXISTS Appointment (

@@ -41,6 +41,7 @@ package "Domain" {
     + cancelAppointment(appointmentId : String) : Appointment
     + exportAppointments(professionalId : String, patientId : String, referralType : String, fromDate : Date, filePath : String) : Integer
     + registerArrival(appointmentId : String) : Appointment
+    + endConsultation(appointmentId : String, additionalNotes : String) : Appointment
     - matchesPattern(date : Date, daysOfWeek : Set<DayOfWeek>, dayOfMonth : Integer) : Boolean
   }
 
@@ -88,6 +89,7 @@ package "Domain" {
     - additionalNotes : String
     + cancel() : Boolean
     + registerArrival(staff : AdministrativeStaff) : Boolean
+    + endConsultation(additionalNotes : String) : Boolean
     + isExportable(professional : HealthcareProfessional, patient : Patient, referralType : String, fromDate : Date) : Boolean
     + toCalendarEvent(forProfessional : Boolean) : CalendarEvent
   }

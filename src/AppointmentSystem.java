@@ -2,9 +2,15 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.*;
+import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
 import java.util.function.Predicate;
 
 // Facade controller: receives every system operation and keeps the data in memory.
@@ -105,6 +111,29 @@ public class AppointmentSystem {
         appointmentMapper.update(appointment);
         slotMapper.update(appointment.getSlot());
         logMapper.insert(staff.logAction("cancel appointment", appointment.getPatient()), staff);
+        return appointment;
+    }
+
+    // CO24. Returns the appointment, or null if it is unknown, not BOOKED/CONFIRMED, or not today.
+    public Appointment registerArrival(String appointmentId) {
+        Appointment appointment = find(appointments, a -> a.getAppointmentId().equals(appointmentId));
+        if (appointment == null || !appointment.registerArrival(staff)) {
+            return null;
+        }
+        appointmentMapper.update(appointment);
+        logMapper.insert(staff.logAction("register arrival", appointment.getPatient()), staff);
+        return appointment;
+    }
+
+    // CO10. Closes an ARRIVED appointment with optional free-text notes. Returns null if that is not possible.
+    // The PoC does not record the consultation itself (CO4-CO9), so the appointment is given by its id.
+    public Appointment endConsultation(String appointmentId, String additionalNotes) {
+        Appointment appointment = find(appointments, a -> a.getAppointmentId().equals(appointmentId));
+        if (appointment == null || !appointment.endConsultation(additionalNotes)) {
+            return null;
+        }
+        appointmentMapper.update(appointment);
+        logMapper.insert(staff.logAction("record consultation", appointment.getPatient()), staff);
         return appointment;
     }
 

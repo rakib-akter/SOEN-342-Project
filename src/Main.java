@@ -1,6 +1,12 @@
 import java.sql.SQLException;
-import java.time.*;
-import java.util.*;
+import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Scanner;
+import java.util.Set;
 
 public class Main {
     private static final Scanner in = new Scanner(System.in);
@@ -24,6 +30,8 @@ public class Main {
             System.out.println("6. View activity log");
             System.out.println("7. Cancel appointment");
             System.out.println("8. Export appointments to calendar (.ics)");
+            System.out.println("9. Register patient arrival");
+            System.out.println("10. End consultation (close appointment with notes)");
             System.out.println("0. Exit");
             String choice = ask("Choice");
             try {
@@ -63,6 +71,19 @@ public class Main {
                                 : written == -2 ? "Could not write the file."
                                 : written == 0 ? "Nothing to export."
                                 : "Exported " + written + " appointments.");
+                    }
+                    case "9" -> {
+                        Appointment arrived = system.registerArrival(ask("Appointment id"));
+                        System.out.println(arrived == null
+                                ? "Arrival not registered: unknown appointment, cancelled, already arrived, or not today."
+                                : "Arrival registered: " + arrived);
+                    }
+                    case "10" -> {
+                        Appointment closed = system.endConsultation(ask("Appointment id"),
+                                ask("Additional notes (blank if none)"));
+                        System.out.println(closed == null
+                                ? "Cannot close: unknown appointment, or the patient has not arrived."
+                                : "Appointment completed: " + closed);
                     }
                     case "0" -> {
                         database.close();

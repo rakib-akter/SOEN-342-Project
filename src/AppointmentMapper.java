@@ -28,10 +28,15 @@ public class AppointmentMapper {
         }
     }
 
-    // Only the status changes after booking (CO18 cancel).
+    // After booking, only the status, the arrival (CO24) and the notes (CO10) change.
     public void update(Appointment appointment) {
-        database.execute("UPDATE Appointment SET status = ? WHERE appointmentId = ?",
-                appointment.getStatus(), appointment.getAppointmentId());
+        AdministrativeStaff arrivalStaff = appointment.getArrivalStaff();
+        database.execute("""
+                UPDATE Appointment SET status = ?, arrivalTime = ?, arrivalRegisteredById = ?, additionalNotes = ?
+                WHERE appointmentId = ?""",
+                appointment.getStatus(), appointment.getArrivalTime(),
+                arrivalStaff == null ? null : arrivalStaff.getEmployeeId(), appointment.getAdditionalNotes(),
+                appointment.getAppointmentId());
     }
 
     // Also gives every appointment back to its patient, and allocates its resources again.
@@ -60,6 +65,9 @@ public class AppointmentMapper {
                     patient, slot, slot.getProfessional(), servicesById.get(row.getString("serviceId")),
                     patient.getReferral(row.getString("referralId")), staffById.get(row.getString("requestedById")),
                     allocated);
+            String arrivalTime = row.getString("arrivalTime");
+            appointment.restoreVisit(arrivalTime == null ? null : java.time.LocalTime.parse(arrivalTime),
+                    staffById.get(row.getString("arrivalRegisteredById")), row.getString("additionalNotes"));
             patient.addAppointment(appointment);
             appointments.add(appointment);
         });

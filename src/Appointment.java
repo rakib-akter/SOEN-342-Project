@@ -1,5 +1,6 @@
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 
 // An appointment. It takes its date, time and location from the slot it occupies.
@@ -15,6 +16,9 @@ public class Appointment {
     private Referral referral;
     private AdministrativeStaff staff;
     private List<Resource> resources;
+    private LocalTime arrivalTime;              // set when the arrival is registered (CO24)
+    private AdministrativeStaff arrivalStaff;   // Registers-arrival-for
+    private String additionalNotes;             // free text written when the appointment is closed (CO10)
 
     public Appointment(Patient patient, AvailabilitySlot slot, HealthcareProfessional professional,
                        MedicalService service, Referral referral, AdministrativeStaff staff) {
@@ -48,6 +52,36 @@ public class Appointment {
         }
         status = AppointmentStatus.CANCELLED;
         slot.markAvailable();
+        return true;
+    }
+
+    // Restores the arrival and the notes of a saved appointment when it is loaded.
+    public void restoreVisit(LocalTime arrivalTime, AdministrativeStaff arrivalStaff, String additionalNotes) {
+        this.arrivalTime = arrivalTime;
+        this.arrivalStaff = arrivalStaff;
+        this.additionalNotes = additionalNotes;
+    }
+
+    // CO24: only a BOOKED or CONFIRMED appointment for today can be registered as arrived.
+    public boolean registerArrival(AdministrativeStaff staff) {
+        if ((status != AppointmentStatus.BOOKED && status != AppointmentStatus.CONFIRMED)
+                || !slot.getDate().equals(LocalDate.now())) {
+            return false;
+        }
+        status = AppointmentStatus.ARRIVED;
+        arrivalTime = LocalTime.now().withNano(0);
+        arrivalStaff = staff;
+        return true;
+    }
+
+    // CO10: only an ARRIVED appointment can be closed. The notes are optional free text
+    // (they replace the fees, invoices and prescriptions removed by the Board).
+    public boolean endConsultation(String additionalNotes) {
+        if (status != AppointmentStatus.ARRIVED) {
+            return false;
+        }
+        status = AppointmentStatus.COMPLETED;
+        this.additionalNotes = additionalNotes;
         return true;
     }
 
@@ -109,11 +143,26 @@ public class Appointment {
         return resources;
     }
 
+    public LocalTime getArrivalTime() {
+        return arrivalTime;
+    }
+
+    public AdministrativeStaff getArrivalStaff() {
+        return arrivalStaff;
+    }
+
+    public String getAdditionalNotes() {
+        return additionalNotes;
+    }
+
     public String toString() {
         return appointmentId + " (" + status + ") " + service.getName() + " for "
                 + patient.getFirstName() + " " + patient.getLastName() + " with " + professional
                 + (referral == null ? "" : ", referral " + referral.getReferralId())
                 + (resources.isEmpty() ? "" : ", resources " + resources)
-                + ", booked by " + staff + "\n  slot " + slot;
+                + ", booked by " + staff
+                + (arrivalTime == null ? "" : ", arrived at " + arrivalTime)
+                + (additionalNotes == null ? "" : ", notes: " + additionalNotes)
+                + "\n  slot " + slot;
     }
 }

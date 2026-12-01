@@ -519,7 +519,7 @@ These notes explain details of some contracts. They are kept outside the contrac
 
 **CO4 startConsultation (failure scenario 1b):** If `a` is conducted by another professional, no Consultation is created. Only the ActivityLogEntry is created, with `e.action` set to "denied access attempt".
 
-**CO10 endConsultation (failure scenario *a):** If the session ends before endConsultation, `c` is never associated with the ClinicalRecord and is discarded (instance deletion), and `a.status` remains ARRIVED. `additionalNotes` is free text written when the appointment is closed; it replaces the fees, invoices and prescriptions removed by the Board.
+**CO10 endConsultation (failure scenario *a):** If the session ends before endConsultation, `c` is never associated with the ClinicalRecord and is discarded (instance deletion), and `a.status` remains ARRIVED. `additionalNotes` is free text written when the appointment is closed; it replaces the fees, invoices and prescriptions removed by the Board. The PoC does not record the consultation itself (CO4–CO9), so its `endConsultation` also takes the `appointmentId` and closes an ARRIVED appointment directly.
 
 **CO14 makeAvailability:**
 

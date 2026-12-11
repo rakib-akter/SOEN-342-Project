@@ -4,6 +4,10 @@ Appointment Tracking System, SOEN 342 (Fall 2026)
 
 Team: Rakib Akter 40317788, Monish Das 40312217, Ahmed Gara Ali 40310578
 
+## DEMO VIDEO
+
+Available to watch: https://drive.google.com/file/d/1qCZmNw_wu3mPx3mxLOMj_AM-N5hMdVla/view?usp=sharing
+
 ## How to run
 
 Install Java 17+ and Maven, then run this from the project folder:
